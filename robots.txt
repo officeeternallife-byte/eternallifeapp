@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://eternal-app.com/sitemap.xml
+
+# Eternal App - Health & AI Assistant
+# Contact: contact@eternal-app.com

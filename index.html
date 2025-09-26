@@ -1,0 +1,649 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Eternal App - Twoje Zdrowie</title>
+    
+    <!-- PWA Meta -->
+    <meta name="theme-color" content="#667eea">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Eternal App">
+    
+    <!-- Manifest -->
+    <link rel="manifest" href="./manifest.json">
+    
+    <!-- Icons -->
+    <link rel="apple-touch-icon" href="./icon-192.png">
+    <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+    
+    <!-- CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/css/all.min.css" rel="stylesheet">
+    
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <!-- Custom Styles -->
+    <style>
+        .glass {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        
+        .dark .glass {
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .gradient-bg {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        
+        .animate-fade-in {
+            animation: fadeIn 0.5s ease-in-out;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .health-card {
+            transition: all 0.3s ease;
+        }
+        
+        .health-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+        }
+
+        .chat-messages {
+            max-height: 300px;
+            overflow-y: auto;
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            transition: all 0.3s ease;
+        }
+        
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 15px rgba(102, 126, 234, 0.3);
+        }
+
+        /* Hide elements initially */
+        .screen {
+            display: none;
+        }
+        
+        .screen.active {
+            display: block;
+        }
+    </style>
+</head>
+<body class="bg-gray-50 dark:bg-gray-900 transition-colors duration-300">
+    <!-- Onboarding Screen -->
+    <div id="onboarding" class="screen active min-h-screen gradient-bg flex items-center justify-center p-4">
+        <div class="max-w-md w-full text-center text-white">
+            <div class="mb-8">
+                <i class="fas fa-heartbeat text-6xl mb-4 animate-pulse"></i>
+                <h1 class="text-3xl font-bold mb-2">Eternal App</h1>
+                <p class="text-lg opacity-90">Twoje zdrowie w jednym miejscu</p>
+            </div>
+            
+            <div class="space-y-6">
+                <div class="glass rounded-lg p-6">
+                    <i class="fas fa-chart-line text-3xl mb-2"></i>
+                    <h3 class="text-xl font-semibold mb-2">Monitoruj Zdrowie</h3>
+                    <p class="opacity-90">Śledź kroki, sen, nawodnienie i kalorie w czasie rzeczywistym</p>
+                </div>
+                
+                <div class="glass rounded-lg p-6">
+                    <i class="fas fa-robot text-3xl mb-2"></i>
+                    <h3 class="text-xl font-semibold mb-2">AI Asystent</h3>
+                    <p class="opacity-90">Uzyskaj spersonalizowane porady zdrowotne</p>
+                </div>
+                
+                <div class="glass rounded-lg p-6">
+                    <i class="fas fa-qrcode text-3xl mb-2"></i>
+                    <h3 class="text-xl font-semibold mb-2">Skaner QR</h3>
+                    <p class="opacity-90">Skanuj dokumenty medyczne i recepty</p>
+                </div>
+            </div>
+            
+            <button onclick="startApp()" class="w-full mt-8 bg-white text-purple-600 py-4 px-6 rounded-lg font-semibold text-lg hover:bg-gray-100 transition-colors">
+                Rozpocznij
+            </button>
+        </div>
+    </div>
+
+    <!-- Main App -->
+    <div id="mainApp" class="screen">
+        <!-- Navigation -->
+        <nav class="bg-white dark:bg-gray-800 shadow-sm border-b border-gray-200 dark:border-gray-700">
+            <div class="max-w-7xl mx-auto px-4">
+                <div class="flex justify-between items-center h-16">
+                    <div class="flex items-center space-x-3">
+                        <i class="fas fa-heartbeat text-purple-600 text-xl"></i>
+                        <h1 class="text-xl font-bold text-gray-900 dark:text-white">Eternal App</h1>
+                    </div>
+                    
+                    <div class="flex items-center space-x-4">
+                        <button onclick="toggleTheme()" class="p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700">
+                            <i id="themeIcon" class="fas fa-moon text-gray-600 dark:text-gray-300"></i>
+                        </button>
+                        <button onclick="showSettings()" class="p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700">
+                            <i class="fas fa-cog text-gray-600 dark:text-gray-300"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </nav>
+
+        <!-- Bottom Navigation -->
+        <div class="fixed bottom-0 left-0 right-0 bg-white dark:bg-gray-800 border-t border-gray-200 dark:border-gray-700 z-50">
+            <div class="max-w-7xl mx-auto px-4">
+                <div class="flex justify-around items-center h-16">
+                    <button onclick="showScreen('dashboard')" class="nav-btn flex flex-col items-center space-y-1 p-2 rounded-lg">
+                        <i class="fas fa-chart-line text-lg"></i>
+                        <span class="text-xs">Dashboard</span>
+                    </button>
+                    <button onclick="showScreen('chat')" class="nav-btn flex flex-col items-center space-y-1 p-2 rounded-lg">
+                        <i class="fas fa-robot text-lg"></i>
+                        <span class="text-xs">AI Chat</span>
+                    </button>
+                    <button onclick="showScreen('scanner')" class="nav-btn flex flex-col items-center space-y-1 p-2 rounded-lg">
+                        <i class="fas fa-qrcode text-lg"></i>
+                        <span class="text-xs">Skaner</span>
+                    </button>
+                    <button onclick="showScreen('biometric')" class="nav-btn flex flex-col items-center space-y-1 p-2 rounded-lg">
+                        <i class="fas fa-fingerprint text-lg"></i>
+                        <span class="text-xs">Biometria</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Dashboard Screen -->
+        <div id="dashboard" class="app-screen active p-4 pb-20">
+            <div class="max-w-7xl mx-auto">
+                <!-- Header -->
+                <div class="mb-6">
+                    <h2 class="text-2xl font-bold text-gray-900 dark:text-white mb-2">Dzisiejsze Podsumowanie</h2>
+                    <p class="text-gray-600 dark:text-gray-300">Czwartek, 26 września 2024</p>
+                </div>
+
+                <!-- Health Cards Grid -->
+                <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+                    <!-- Steps Card -->
+                    <div class="health-card bg-white dark:bg-gray-800 p-4 rounded-lg shadow">
+                        <div class="flex items-center justify-between mb-2">
+                            <i class="fas fa-walking text-blue-500 text-xl"></i>
+                            <span class="text-xs text-gray-500 dark:text-gray-400">cel: 10k</span>
+                        </div>
+                        <p class="text-2xl font-bold text-gray-900 dark:text-white">9,587</p>
+                        <p class="text-sm text-gray-600 dark:text-gray-300">kroki</p>
+                        <div class="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2 mt-2">
+                            <div class="bg-blue-500 h-2 rounded-full" style="width: 96%"></div>
+                        </div>
+                    </div>
+
+                    <!-- Sleep Card -->
+                    <div class="health-card bg-white dark:bg-gray-800 p-4 rounded-lg shadow">
+                        <div class="flex items-center justify-between mb-2">
+                            <i class="fas fa-bed text-purple-500 text-xl"></i>
+                            <span class="text-xs text-gray-500 dark:text-gray-400">cel: 8h</span>
+                        </div>
+                        <p class="text-2xl font-bold text-gray-900 dark:text-white">7h 12m</p>
+                        <p class="text-sm text-gray-600 dark:text-gray-300">sen</p>
+                        <div class="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2 mt-2">
+                            <div class="bg-purple-500 h-2 rounded-full" style="width: 90%"></div>
+                        </div>
+                    </div>
+
+                    <!-- Water Card -->
+                    <div class="health-card bg-white dark:bg-gray-800 p-4 rounded-lg shadow">
+                        <div class="flex items-center justify-between mb-2">
+                            <i class="fas fa-tint text-cyan-500 text-xl"></i>
+                            <span class="text-xs text-gray-500 dark:text-gray-400">cel: 3L</span>
+                        </div>
+                        <p class="text-2xl font-bold text-gray-900 dark:text-white">2.7L</p>
+                        <p class="text-sm text-gray-600 dark:text-gray-300">woda</p>
+                        <div class="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2 mt-2">
+                            <div class="bg-cyan-500 h-2 rounded-full" style="width: 90%"></div>
+                        </div>
+                    </div>
+
+                    <!-- Calories Card -->
+                    <div class="health-card bg-white dark:bg-gray-800 p-4 rounded-lg shadow">
+                        <div class="flex items-center justify-between mb-2">
+                            <i class="fas fa-fire text-orange-500 text-xl"></i>
+                            <span class="text-xs text-gray-500 dark:text-gray-400">cel: 2400</span>
+                        </div>
+                        <p class="text-2xl font-bold text-gray-900 dark:text-white">2,340</p>
+                        <p class="text-sm text-gray-600 dark:text-gray-300">kalorie</p>
+                        <div class="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2 mt-2">
+                            <div class="bg-orange-500 h-2 rounded-full" style="width: 98%"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Charts Section -->
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <div class="bg-white dark:bg-gray-800 p-6 rounded-lg shadow">
+                        <h3 class="text-lg font-semibold text-gray-900 dark:text-white mb-4">Kroki - Ostatnie 7 dni</h3>
+                        <canvas id="stepsChart"></canvas>
+                    </div>
+                    
+                    <div class="bg-white dark:bg-gray-800 p-6 rounded-lg shadow">
+                        <h3 class="text-lg font-semibold text-gray-900 dark:text-white mb-4">Sen - Ostatnie 7 dni</h3>
+                        <canvas id="sleepChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- AI Chat Screen -->
+        <div id="chat" class="app-screen p-4 pb-20">
+            <div class="max-w-4xl mx-auto">
+                <div class="bg-white dark:bg-gray-800 rounded-lg shadow h-96 flex flex-col">
+                    <div class="p-4 border-b border-gray-200 dark:border-gray-700">
+                        <h3 class="text-lg font-semibold text-gray-900 dark:text-white">AI Asystent Zdrowia</h3>
+                        <p class="text-sm text-gray-600 dark:text-gray-300">Zadaj pytanie o swoje zdrowie</p>
+                    </div>
+                    
+                    <div id="chatMessages" class="chat-messages flex-1 p-4 space-y-4 overflow-y-auto">
+                        <div class="flex items-start space-x-3">
+                            <div class="bg-purple-100 dark:bg-purple-900 p-2 rounded-full">
+                                <i class="fas fa-robot text-purple-600 dark:text-purple-300"></i>
+                            </div>
+                            <div class="bg-gray-100 dark:bg-gray-700 p-3 rounded-lg">
+                                <p class="text-gray-900 dark:text-white">Cześć! Jestem Twoim asystentem zdrowia. Jak mogę Ci dziś pomóc?</p>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="p-4 border-t border-gray-200 dark:border-gray-700">
+                        <div class="flex space-x-2">
+                            <input id="chatInput" type="text" placeholder="Napisz wiadomość..." 
+                                   class="flex-1 p-3 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-purple-500 focus:border-transparent">
+                            <button onclick="sendMessage()" class="btn-primary text-white px-6 py-3 rounded-lg">
+                                <i class="fas fa-paper-plane"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- QR Scanner Screen -->
+        <div id="scanner" class="app-screen p-4 pb-20">
+            <div class="max-w-4xl mx-auto text-center">
+                <h2 class="text-2xl font-bold text-gray-900 dark:text-white mb-4">Skaner QR</h2>
+                
+                <div class="bg-white dark:bg-gray-800 p-8 rounded-lg shadow mb-6">
+                    <div class="w-64 h-64 mx-auto mb-6 bg-gray-100 dark:bg-gray-700 rounded-lg flex items-center justify-center border-2 border-dashed border-gray-300 dark:border-gray-600">
+                        <div class="text-center">
+                            <i class="fas fa-qrcode text-4xl text-gray-400 mb-2"></i>
+                            <p class="text-gray-600 dark:text-gray-300">Obszar skanowania</p>
+                        </div>
+                    </div>
+                    
+                    <button onclick="startQRScanning()" class="btn-primary text-white px-8 py-3 rounded-lg mb-4">
+                        <i class="fas fa-camera mr-2"></i>Rozpocznij skanowanie
+                    </button>
+                    
+                    <div id="scanResult" class="hidden mt-4 p-4 bg-green-100 dark:bg-green-900 rounded-lg">
+                        <p class="text-green-800 dark:text-green-200">Wynik skanowania pojawi się tutaj</p>
+                    </div>
+                </div>
+                
+                <div class="text-left">
+                    <h3 class="text-lg font-semibold text-gray-900 dark:text-white mb-3">Możesz skanować:</h3>
+                    <ul class="space-y-2 text-gray-600 dark:text-gray-300">
+                        <li><i class="fas fa-prescription-bottle mr-2 text-blue-500"></i>Recepty lekarskie</li>
+                        <li><i class="fas fa-file-medical mr-2 text-green-500"></i>Wyniki badań</li>
+                        <li><i class="fas fa-id-card mr-2 text-purple-500"></i>Karty pacjenta</li>
+                        <li><i class="fas fa-calendar-check mr-2 text-orange-500"></i>Terminy wizyt</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <!-- Biometric Screen -->
+        <div id="biometric" class="app-screen p-4 pb-20">
+            <div class="max-w-4xl mx-auto text-center">
+                <h2 class="text-2xl font-bold text-gray-900 dark:text-white mb-4">Logowanie Biometryczne</h2>
+                
+                <div class="bg-white dark:bg-gray-800 p-8 rounded-lg shadow">
+                    <div class="w-32 h-32 mx-auto mb-6 bg-gradient-to-br from-purple-400 to-purple-600 rounded-full flex items-center justify-center">
+                        <i class="fas fa-fingerprint text-4xl text-white"></i>
+                    </div>
+                    
+                    <h3 class="text-xl font-semibold text-gray-900 dark:text-white mb-4">Zabezpiecz swoje dane</h3>
+                    <p class="text-gray-600 dark:text-gray-300 mb-6">Użyj Touch ID, Face ID lub odcisku palca aby bezpiecznie zalogować się do aplikacji</p>
+                    
+                    <button onclick="authenticateBiometric()" class="btn-primary text-white px-8 py-4 rounded-lg text-lg mb-6">
+                        <i class="fas fa-shield-alt mr-2"></i>Uwierzytelnij
+                    </button>
+                    
+                    <div id="biometricStatus" class="text-center">
+                        <p class="text-gray-500 dark:text-gray-400">Status: Oczekiwanie na uwierzytelnienie</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- JavaScript -->
+    <script>
+        // Global variables
+        let currentScreen = 'dashboard';
+        let isDarkMode = false;
+        let charts = {};
+
+        // Initialize app
+        function initApp() {
+            // Setup event listeners
+            document.getElementById('chatInput').addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') {
+                    sendMessage();
+                }
+            });
+            
+            // Initialize charts
+            initCharts();
+            
+            // Setup navigation
+            setupNavigation();
+        }
+
+        // Start app (from onboarding)
+        function startApp() {
+            document.getElementById('onboarding').classList.remove('active');
+            document.getElementById('mainApp').classList.add('active');
+            initApp();
+        }
+
+        // Navigation
+        function showScreen(screenName) {
+            // Hide all app screens
+            document.querySelectorAll('.app-screen').forEach(screen => {
+                screen.classList.remove('active');
+            });
+            
+            // Show selected screen
+            document.getElementById(screenName).classList.add('active');
+            currentScreen = screenName;
+            
+            // Update navigation buttons
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                btn.classList.remove('text-purple-600', 'dark:text-purple-400');
+                btn.classList.add('text-gray-600', 'dark:text-gray-300');
+            });
+            
+            event.target.closest('.nav-btn').classList.remove('text-gray-600', 'dark:text-gray-300');
+            event.target.closest('.nav-btn').classList.add('text-purple-600', 'dark:text-purple-400');
+        }
+
+        function setupNavigation() {
+            // Set initial active nav button
+            document.querySelector('.nav-btn').classList.add('text-purple-600', 'dark:text-purple-400');
+        }
+
+        // Theme toggle
+        function toggleTheme() {
+            isDarkMode = !isDarkMode;
+            document.documentElement.classList.toggle('dark');
+            
+            const themeIcon = document.getElementById('themeIcon');
+            if (isDarkMode) {
+                themeIcon.className = 'fas fa-sun text-gray-600 dark:text-gray-300';
+            } else {
+                themeIcon.className = 'fas fa-moon text-gray-600 dark:text-gray-300';
+            }
+            
+            // Update charts for theme change
+            setTimeout(() => {
+                updateChartsForTheme();
+            }, 100);
+        }
+
+        // Charts initialization
+        function initCharts() {
+            // Steps Chart
+            const stepsCtx = document.getElementById('stepsChart');
+            if (stepsCtx) {
+                charts.steps = new Chart(stepsCtx, {
+                    type: 'line',
+                    data: {
+                        labels: ['25 sie', '26 sie', '27 sie', '28 sie', '29 sie', '30 sie', '31 sie'],
+                        datasets: [{
+                            label: 'Kroki',
+                            data: [8432, 9851, 7234, 10245, 8976, 11234, 9587],
+                            borderColor: '#3B82F6',
+                            backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                            tension: 0.4,
+                            fill: true
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: {
+                                display: false
+                            }
+                        },
+                        scales: {
+                            y: {
+                                beginAtZero: true,
+                                grid: {
+                                    color: 'rgba(0,0,0,0.1)'
+                                }
+                            },
+                            x: {
+                                grid: {
+                                    display: false
+                                }
+                            }
+                        }
+                    }
+                });
+            }
+
+            // Sleep Chart
+            const sleepCtx = document.getElementById('sleepChart');
+            if (sleepCtx) {
+                charts.sleep = new Chart(sleepCtx, {
+                    type: 'bar',
+                    data: {
+                        labels: ['25 sie', '26 sie', '27 sie', '28 sie', '29 sie', '30 sie', '31 sie'],
+                        datasets: [{
+                            label: 'Godziny snu',
+                            data: [7.5, 6.2, 8.1, 7.8, 6.9, 8.5, 7.2],
+                            backgroundColor: '#8B5CF6',
+                            borderRadius: 6
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: {
+                                display: false
+                            }
+                        },
+                        scales: {
+                            y: {
+                                beginAtZero: true,
+                                max: 10,
+                                grid: {
+                                    color: 'rgba(0,0,0,0.1)'
+                                }
+                            },
+                            x: {
+                                grid: {
+                                    display: false
+                                }
+                            }
+                        }
+                    }
+                });
+            }
+        }
+
+        function updateChartsForTheme() {
+            Object.values(charts).forEach(chart => {
+                if (chart && chart.options) {
+                    const textColor = isDarkMode ? '#E5E7EB' : '#374151';
+                    const gridColor = isDarkMode ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.1)';
+                    
+                    chart.options.scales.x.ticks = { color: textColor };
+                    chart.options.scales.y.ticks = { color: textColor };
+                    chart.options.scales.x.grid = { color: 'transparent' };
+                    chart.options.scales.y.grid = { color: gridColor };
+                    
+                    chart.update();
+                }
+            });
+        }
+
+        // Chat functionality
+        function sendMessage() {
+            const input = document.getElementById('chatInput');
+            const message = input.value.trim();
+            
+            if (!message) return;
+            
+            // Add user message
+            addChatMessage(message, 'user');
+            
+            // Clear input
+            input.value = '';
+            
+            // Simulate AI response
+            setTimeout(() => {
+                const responses = [
+                    'Na podstawie Twoich danych widzę, że masz świetne postępy! Pamiętaj o regularnym nawodnieniu.',
+                    'Twój wzorzec snu wygląda dobrze. Czy możesz powiedzieć mi więcej o jakości Twojego snu?',
+                    'Świetna aktywność fizyczna! Może warto dodać kilka ćwiczeń rozciągających?',
+                    'Pamiętaj o zrównoważonej diecie. Czy jadasz wystarczająco dużo warzyw?',
+                    'Twoje dane zdrowotne wyglądają obiecująco. Kontynuuj te dobre nawyki!'
+                ];
+                
+                const randomResponse = responses[Math.floor(Math.random() * responses.length)];
+                addChatMessage(randomResponse, 'ai');
+            }, 1000);
+        }
+
+        function addChatMessage(message, type) {
+            const messagesContainer = document.getElementById('chatMessages');
+            
+            const messageDiv = document.createElement('div');
+            messageDiv.className = 'flex items-start space-x-3';
+            
+            if (type === 'user') {
+                messageDiv.innerHTML = `
+                    <div class="bg-purple-500 p-2 rounded-full">
+                        <i class="fas fa-user text-white"></i>
+                    </div>
+                    <div class="bg-purple-100 dark:bg-purple-900 p-3 rounded-lg">
+                        <p class="text-gray-900 dark:text-white">${message}</p>
+                    </div>
+                `;
+            } else {
+                messageDiv.innerHTML = `
+                    <div class="bg-purple-100 dark:bg-purple-900 p-2 rounded-full">
+                        <i class="fas fa-robot text-purple-600 dark:text-purple-300"></i>
+                    </div>
+                    <div class="bg-gray-100 dark:bg-gray-700 p-3 rounded-lg">
+                        <p class="text-gray-900 dark:text-white">${message}</p>
+                    </div>
+                `;
+            }
+            
+            messagesContainer.appendChild(messageDiv);
+            messagesContainer.scrollTop = messagesContainer.scrollHeight;
+        }
+
+        // QR Scanner
+        function startQRScanning() {
+            // Simulate QR scanning
+            const scanResult = document.getElementById('scanResult');
+            
+            // Show loading state
+            const button = event.target;
+            const originalText = button.innerHTML;
+            button.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i>Skanowanie...';
+            button.disabled = true;
+            
+            setTimeout(() => {
+                // Simulate successful scan
+                scanResult.classList.remove('hidden');
+                scanResult.innerHTML = `
+                    <div class="text-green-800 dark:text-green-200">
+                        <i class="fas fa-check-circle mr-2"></i>
+                        <strong>Zeskanowano:</strong> Recepta - Ibuprom 200mg
+                        <br><small class="text-sm">Data wystawienia: 26.09.2024</small>
+                    </div>
+                `;
+                
+                button.innerHTML = originalText;
+                button.disabled = false;
+            }, 2000);
+        }
+
+        // Biometric Authentication
+        function authenticateBiometric() {
+            const statusElement = document.getElementById('biometricStatus');
+            
+            // Simulate authentication process
+            statusElement.innerHTML = '<p class="text-yellow-600 dark:text-yellow-400"><i class="fas fa-spinner fa-spin mr-2"></i>Uwierzytelnianie...</p>';
+            
+            setTimeout(() => {
+                // Simulate successful authentication
+                statusElement.innerHTML = `
+                    <p class="text-green-600 dark:text-green-400">
+                        <i class="fas fa-check-circle mr-2"></i>Uwierzytelnienie pomyślne!
+                    </p>
+                    <p class="text-sm text-gray-500 dark:text-gray-400 mt-2">Twoje dane są bezpieczne</p>
+                `;
+            }, 2000);
+        }
+
+        // Settings
+        function showSettings() {
+            alert('Panel ustawień - funkcja w rozwoju');
+        }
+
+        // PWA Installation
+        let deferredPrompt;
+        
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredPrompt = e;
+            
+            // Show install button or banner
+            console.log('PWA installation available');
+        });
+
+        // Service Worker Registration
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('./sw.js')
+                    .then((registration) => {
+                        console.log('SW registered: ', registration);
+                    })
+                    .catch((registrationError) => {
+                        console.log('SW registration failed: ', registrationError);
+                    });
+            });
+        }
+    </script>
+</body>
+</html>
